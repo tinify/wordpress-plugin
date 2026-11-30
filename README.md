@@ -2,6 +2,8 @@
 
 [![Integration Tests](https://github.com/tinify/wordpress-plugin/actions/workflows/integration-tests.yml/badge.svg)](https://github.com/tinify/wordpress-plugin/actions/workflows/integration-tests.yml)
 [![Check and Test](https://github.com/tinify/wordpress-plugin/actions/workflows/check-test.yml/badge.svg)](https://github.com/tinify/wordpress-plugin/actions/workflows/check-test.yml)
+[![Plugin version](https://img.shields.io/wordpress/plugin/v/tiny-compress-images)](https://wordpress.org/plugins/tiny-compress-images/)
+[![Tested up to](https://img.shields.io/wordpress/plugin/tested/tiny-compress-images)](https://wordpress.org/plugins/tiny-compress-images/)
 
 Make your website faster by optimizing your JPEG, PNG, WebP, AVIF and JPEG XL images.
 
