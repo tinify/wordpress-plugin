@@ -20,7 +20,7 @@ jobs:
           - { wp: 57, php: 73 }
           - { wp: 60, php: 74 }
           - { wp: 70, php: 84 }
-          - { wp: 71, php: 85 }
+          - { wp: 72, php: 85 }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
