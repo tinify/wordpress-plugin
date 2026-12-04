@@ -26,7 +26,7 @@ $tiny_remaining_credits = $tiny_on_free_plan ? intval( $tiny_remaining_credits )
 $tiny_free_credits_left = min( $tiny_remaining_credits, $tiny_free_credits_left );
 $tiny_bundle_credits    = $tiny_remaining_credits - $tiny_free_credits_left;
 $tiny_credits_bar_total = $tiny_free_credits + $tiny_bundle_credits;
-$tiny_dashboard_url     = 'https://tinify.com/dashboard/api';
+$tiny_dashboard_url     = 'https://tinify.com/dashboard/api?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=account&utm_content=settings-dashboard';
 $tiny_credits_url       = 'https://tinify.com/checkout/credits?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=upgrade&utm_content=settings-credits';
 $tiny_api_url           = 'https://tinify.com/checkout/api?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=upgrade&utm_content=settings-api';
 ?>
