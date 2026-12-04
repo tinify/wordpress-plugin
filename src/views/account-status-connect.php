@@ -10,7 +10,7 @@
  */
 
 $tiny_dashboard_link = sprintf(
-	'<a href="https://tinify.com/dashboard/api" target="_blank">%s</a>',
+	'<a href="https://tinify.com/dashboard/api?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=account&utm_content=connect-dashboard" target="_blank">%s</a>',
 	esc_html__( 'API dashboard', 'tiny-compress-images' )
 );
 ?>
