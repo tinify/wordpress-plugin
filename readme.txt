@@ -4,7 +4,7 @@ Donate link: https://tinypng.com/
 Tags: compress images, compression, image size, page speed, performance
 Requires at least: 4.0
 Tested up to: 7.2
-Stable tag: 3.9.0
+Stable tag: 3.9.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -180,6 +180,11 @@ A: When the conversion feature is enabled (to convert images to AVIF or WebP), e
 A: Yes, if your site accepts JPEG XL uploads. WordPress does not accept them by default, and the plugin does not change that. WordPress cannot create thumbnails of a JPEG XL image, so only the uploaded image is compressed. Not every browser can display JPEG XL; with the conversion feature enabled, an AVIF or WebP version is created and served instead.
 
 == Changelog ==
+= 3.9.1 =
+* chore: tested up to WordPress 7.2
+* chore: update tinify library to 1.7.1 with updated CA certificates
+* chore: add utm tags to API dashboard links
+
 = 3.9.0 =
 * feat: add jpegxl support
 * fix: prevents deleting a converted file or backups when it is used by another attachment
