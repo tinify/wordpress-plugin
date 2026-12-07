@@ -30,7 +30,7 @@ else
   WORDPRESS_VERSION="$WORDPRESS_VERSION_ENV"
 fi
 
-export WORDPRESS_VERSION 
+export WORDPRESS_VERSION
 export WORDPRESS_VERSION_ENV
 export WP_IMAGE
 
@@ -53,8 +53,15 @@ docker compose -f config/docker-compose.yml up -d
 
 echo "Installing WordPress..."
 
-docker compose -f config/docker-compose.yml run --rm --user root --no-TTY --env WORDPRESS_PORT --env WORDPRESS_VERSION wpcli bash <<EOF
+docker compose -f config/docker-compose.yml run --rm --user root --no-TTY --env WORDPRESS_PORT --env WORDPRESS_VERSION wpcli bash <<EOF || exit 1
 set -e
+
+# give docker a bit more time to copy files
+# if still no wp-load after 30s, then try and download
+for i in \$(seq 30); do
+  [ -f wp-load.php ] && break
+  sleep 1
+done
 
 if [ ! -f wp-load.php ]; then
   echo "Downloading WordPress \${WORDPRESS_VERSION}..."
