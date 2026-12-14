@@ -78,6 +78,121 @@ class Tiny_Background_Optimize extends Tiny_WP_Base {
 	}
 
 	/**
+	 * Start or follow the same bulk queue used by the Media Library.
+	 */
+	public function start_library() {
+		$state = $this->run_locked( 'tinify_bulk_start', 'start_library_if_idle' );
+		return null === $state ? 'starting' : $state;
+	}
+
+	/**
+	 * Serialize queue creation and per-attachment compression across requests.
+	 * A null result means another request owns this operation.
+	 */
+	private function run_locked( $lock, $method, $args = array() ) {
+		if ( ! class_exists( 'WP_Upgrader', false ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		}
+		// WordPress introduced the site-scoped option lock in 4.5.
+		if ( ! method_exists( 'WP_Upgrader', 'create_lock' ) ) {
+			return call_user_func_array( array( $this, $method ), $args );
+		}
+		if ( ! WP_Upgrader::create_lock( $lock ) ) {
+			return null;
+		}
+
+		try {
+			$result = call_user_func_array( array( $this, $method ), $args );
+		} catch ( Exception $e ) {
+			WP_Upgrader::release_lock( $lock );
+			throw $e;
+		}
+		WP_Upgrader::release_lock( $lock );
+		return $result;
+	}
+
+	private function start_library_if_idle() {
+		$state = $this->work_state();
+		if ( 'idle' !== $state ) {
+			return $state;
+		}
+
+		$stats = Tiny_Bulk_Optimization::get_optimization_statistics( $this->settings );
+		$ids   = wp_list_pluck( $stats['available-for-optimization'], 'ID' );
+		if ( empty( $ids ) ) {
+			return 'idle';
+		}
+		$background = $this->loopback();
+		Tiny_Logger::debug(
+			'bulk optimize starting',
+			array(
+				'in_background' => $background,
+				'image_count'   => count( $ids ),
+			)
+		);
+		if ( $background ) {
+			$this->start( $ids );
+			return 'background';
+		}
+		$this->queue( $ids );
+		return 'needs_continue';
+	}
+
+	/**
+	 * A queue without background workers is advanced by the browser or MCP client.
+	 */
+	public function queue_state() {
+		if ( $this->is_locked( 'tinify_bulk_start' ) ) {
+			return 'starting';
+		}
+		return $this->work_state();
+	}
+
+	private function is_locked( $name ) {
+		return (int) get_option( $name . '.lock' ) > time() - HOUR_IN_SECONDS;
+	}
+
+	private function work_state() {
+		if ( $this->is_running() ) {
+			return 'background';
+		}
+		if ( $this->next_queued() ) {
+			return 'needs_continue';
+		}
+		// The last attachment may still be in a foreground request without a worker.
+		foreach ( $this->get_processing() as $id ) {
+			if ( $this->is_locked( 'tinify_optimize_media_' . $id ) ) {
+				return 'processing';
+			}
+		}
+		return 'idle';
+	}
+
+	/** Counts of attachments in each state, including failures from the last run. */
+	public function get_queue_counts() {
+		global $wpdb;
+		$counts = array(
+			self::STATUS_QUEUED     => 0,
+			self::STATUS_PROCESSING => 0,
+			self::STATUS_DONE       => 0,
+			self::STATUS_FAILED     => 0,
+		);
+		$rows   = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT meta_value, COUNT(*) AS total FROM $wpdb->postmeta
+				WHERE meta_key = %s GROUP BY meta_value",
+				self::META_KEY_STATUS
+			)
+		);
+		foreach ( $rows as $row ) {
+			if ( isset( $counts[ $row->meta_value ] ) ) {
+				$counts[ $row->meta_value ] = (int) $row->total;
+			}
+		}
+		return $counts;
+	}
+
+	/**
 	 * Queue attachments and start workers on them.
 	 *
 	 * @param int[] $ids Attachments to optimize.
@@ -470,6 +585,16 @@ class Tiny_Background_Optimize extends Tiny_WP_Base {
 
 		try {
 			$result = $this->compress( $id );
+			if ( null === $result ) {
+				// A direct media call owns this image. Recheck its remaining sizes later.
+				update_post_meta(
+					$id,
+					self::META_KEY_STATUS,
+					self::STATUS_QUEUED,
+					self::STATUS_PROCESSING
+				);
+				return;
+			}
 			$status = $result['failed'] > 0 ? self::STATUS_FAILED : self::STATUS_DONE;
 		} catch ( Exception $e ) {
 			$result = array(
@@ -494,9 +619,13 @@ class Tiny_Background_Optimize extends Tiny_WP_Base {
 	 * Compress an attachment and say what that came to.
 	 *
 	 * @param int $id Attachment ID.
-	 * @return array{success: int, failed: int, message: string|null, size_change: int}
+	 * @return array|null Compression counts, size change and error details, or null if busy.
 	 */
-	private function compress( $id ) {
+	public function compress( $id ) {
+		return $this->run_locked( 'tinify_optimize_media_' . $id, 'compress_image', array( $id ) );
+	}
+
+	private function compress_image( $id ) {
 		$active_sizes        = $this->settings->get_sizes();
 		$active_tinify_sizes = $this->settings->get_active_tinify_sizes();
 
@@ -511,10 +640,11 @@ class Tiny_Background_Optimize extends Tiny_WP_Base {
 		$after = $tiny_image->get_statistics( $active_sizes, $active_tinify_sizes );
 
 		return array(
-			'success'     => isset( $result['success'] ) ? intval( $result['success'] ) : 0,
-			'failed'      => isset( $result['failed'] ) ? intval( $result['failed'] ) : 0,
-			'message'     => $tiny_image->get_latest_error(),
-			'size_change' => $after['compressed_total_size'] - $before['compressed_total_size'],
+			'success'         => isset( $result['success'] ) ? intval( $result['success'] ) : 0,
+			'failed'          => isset( $result['failed'] ) ? intval( $result['failed'] ) : 0,
+			'message'         => $tiny_image->get_latest_error(),
+			'size_change'     => $after['compressed_total_size'] - $before['compressed_total_size'],
+			'optimized_sizes' => $after['image_sizes_optimized'],
 		);
 	}
 }

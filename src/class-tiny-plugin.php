@@ -57,6 +57,11 @@ class Tiny_Plugin extends Tiny_WP_Base {
 		);
 	}
 
+	public function register_abilities() {
+		$abilities = new Tiny_Abilities( $this->settings, $this->background_optimizer );
+		$abilities->register();
+	}
+
 	public function set_compressor( $compressor ) {
 		$this->settings->set_compressor( $compressor );
 	}
@@ -659,32 +664,8 @@ class Tiny_Plugin extends Tiny_WP_Base {
 			wp_die( -1, 403 );
 		}
 
-		/* A run that is still going is followed, not restarted. */
-		if ( $this->background_optimizer->is_running() ) {
-			wp_send_json_success( array( 'background' => true ) );
-		}
-
-		$stats        = Tiny_Bulk_Optimization::get_optimization_statistics( $this->settings );
-		$ids          = wp_list_pluck( $stats['available-for-optimization'], 'ID' );
-		$has_loopback = $this->background_optimizer->loopback();
-
-		Tiny_Logger::debug(
-			'bulk optimize starting',
-			array(
-				'in_background' => $has_loopback,
-				'image_count'   => count( $ids ),
-			)
-		);
-
-		if ( $has_loopback ) {
-			// if loopback is supported, will optimize in background
-			$this->background_optimizer->start( $ids );
-		} else {
-			// if not, waits for request from front-end
-			$this->background_optimizer->queue( $ids );
-		}
-
-		wp_send_json_success( array( 'background' => $has_loopback ) );
+		$state = $this->background_optimizer->start_library();
+		wp_send_json_success( array( 'background' => 'needs_continue' !== $state ) );
 	}
 
 	/**

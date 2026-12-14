@@ -11,6 +11,20 @@ use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\content\LargeFileContent;
 use PHPUnit\Framework\Assert;
 
+class WP_Upgrader {
+	public static function create_lock( $name ) {
+		if ( get_option( $name . '.lock' ) ) {
+			return false;
+		}
+		$GLOBALS['wp']->addOption( $name . '.lock', time() );
+		return true;
+	}
+
+	public static function release_lock( $name ) {
+		$GLOBALS['wp']->addOption( $name . '.lock', false );
+	}
+}
+
 class WordPressOptions
 {
 	private $values;
