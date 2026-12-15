@@ -170,6 +170,9 @@ A: Everything will keep on working, but newly uploaded images will not be optimi
 = Q: Can I optimize all existing images in my media library? =
 A: Yes! After installing the plugin, go to *Media > Bulk TinyPNG*, and click on the start button to optimize all unoptimized images in your media library.
 
+= Q: Can I optimize images from an AI assistant (MCP)? =
+A: Yes. On WordPress 6.9 or later with the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin active, an MCP client can use two abilities. `tinify/list-unoptimized-media` lists the images that are not optimized yet and the credits it takes to optimize them. `tinify/optimize-media` optimizes one image, for example `{"media_id": 123}`. Both use the settings and API key of this site, and need a user who can upload files.
+
 = Q: How do I switch to a paid account? =
 A: You can upgrade to a paid account by adding your *Payment details* on your [account dashboard](https://tinypng.com/dashboard/api). Additional compressions above 500 will then be charged at the end of each month as a one-time fee.
 
