@@ -73,6 +73,7 @@ class WordPressStubs
 		$this->addMethod('do_action');
 		$this->addMethod('add_filter');
 		$this->addMethod('apply_filters');
+		$this->addMethod('remove_filter');
 		$this->addMethod('register_setting');
 		$this->addMethod('add_settings_section');
 		$this->addMethod('add_settings_field');
@@ -183,6 +184,21 @@ class WordPressStubs
 				'accepted_args' => $accepted_args,
 			);
 			return true;
+		}
+		if ('remove_filter' === $method) {
+			$tag = isset($args[0]) ? $args[0] : '';
+			$function_to_remove = isset($args[1]) ? $args[1] : '';
+			$priority = isset($args[2]) ? intval($args[2]) : 10;
+			if (! isset($this->filters[$tag][$priority])) {
+				return false;
+			}
+			foreach ($this->filters[$tag][$priority] as $index => $callback) {
+				if ($callback['function'] === $function_to_remove) {
+					unset($this->filters[$tag][$priority][$index]);
+					return true;
+				}
+			}
+			return false;
 		}
 		if ('apply_filters' === $method) {
 			$tag = isset($args[0]) ? $args[0] : '';
