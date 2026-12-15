@@ -26,6 +26,7 @@ require dirname( __FILE__ ) . '/src/class-tiny-settings.php';
 require dirname( __FILE__ ) . '/src/class-tiny-plugin.php';
 require dirname( __FILE__ ) . '/src/class-tiny-notices.php';
 require dirname( __FILE__ ) . '/src/class-tiny-cli.php';
+require dirname( __FILE__ ) . '/src/class-tiny-abilities.php';
 require dirname( __FILE__ ) . '/src/class-tiny-conversion.php';
 require dirname( __FILE__ ) . '/src/class-tiny-picture.php';
 require dirname( __FILE__ ) . '/src/class-tiny-dashboard.php';
