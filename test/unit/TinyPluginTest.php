@@ -76,6 +76,58 @@ class Tiny_Plugin_Test extends Tiny_TestCase
 		), $this->wp->getCalls('add_filter'));
 	}
 
+	private function rest_upload_request($generate_sub_sizes)
+	{
+		$request = $this->getMockBuilder('stdClass')->setMethods(array('get_param'))->getMock();
+		$request->method('get_param')->with('generate_sub_sizes')->willReturn($generate_sub_sizes);
+		return $request;
+	}
+
+	public function test_upload_is_not_compressed_before_browser_uploads_the_sizes()
+	{
+		$this->wp->addOption('tinypng_compression_timing', 'auto');
+		$this->wp->stub('get_post_mime_type', function ($i) {
+			return "image/png";
+		});
+		$this->compressor->expects($this->never())->method('compress_file');
+
+		$this->subject->skip_compression_until_browser_uploaded_sizes(new stdClass(), $this->rest_upload_request(false));
+
+		$metadata = array('file' => '14/01/test.png', 'width' => 4000, 'height' => 3000, 'sizes' => array());
+		$this->assertEquals($metadata, apply_filters('wp_generate_attachment_metadata', $metadata, 1));
+	}
+
+	public function test_upload_starts_no_background_compression_before_browser_uploads_the_sizes()
+	{
+		$this->wp->addOption('tinypng_compression_timing', 'background');
+		$this->wp->addMethod('wp_create_nonce');
+		$this->wp->addMethod('admin_url');
+		$this->wp->addMethod('wp_remote_post');
+
+		$this->subject->skip_compression_until_browser_uploaded_sizes(new stdClass(), $this->rest_upload_request(false));
+
+		$metadata = array('file' => '14/01/test.png', 'width' => 4000, 'height' => 3000, 'sizes' => array());
+		apply_filters('wp_generate_attachment_metadata', $metadata, 1);
+
+		$this->assertEquals(array(), $this->wp->getCalls('wp_remote_post'));
+	}
+
+	public function test_upload_is_compressed_when_wordpress_creates_the_sizes()
+	{
+		$this->wp->addOption('tinypng_compression_timing', 'auto');
+		$this->wp->stub('get_post_mime_type', function ($i) {
+			return "image/png";
+		});
+		$this->compressor->expects($this->once())->method('compress_file')->with(
+			$this->equalTo('vfs://root/wp-content/uploads/14/01/test.png')
+		)->will($this->returnCallback(array($this, 'success_compress')));
+
+		$this->subject->skip_compression_until_browser_uploaded_sizes(new stdClass(), $this->rest_upload_request(true));
+
+		$metadata = array('file' => '14/01/test.png', 'width' => 4000, 'height' => 3000, 'sizes' => array());
+		apply_filters('wp_generate_attachment_metadata', $metadata, 1);
+	}
+
 	public function test_compress_should_call_do_action()
 	{
 		$this->wp->stub('get_post_mime_type', function ($i) {

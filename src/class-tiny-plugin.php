@@ -79,6 +79,13 @@ class Tiny_Plugin extends Tiny_WP_Base {
 			2
 		);
 
+		add_action(
+			'rest_after_insert_attachment',
+			$this->get_method( 'skip_compression_until_browser_uploaded_sizes' ),
+			10,
+			2
+		);
+
 		add_action( 'delete_attachment', $this->get_method( 'clean_attachment' ), 10, 2 );
 
 		add_action(
@@ -389,6 +396,25 @@ class Tiny_Plugin extends Tiny_WP_Base {
 			);
 
 			wp_enqueue_script( self::NAME . '_tiny_bulk_optimization' );
+		}
+	}
+
+	/**
+	 * Since WordPress 7.1 the browser can create the image sizes. It uploads
+	 * the image with `generate_sub_sizes` set to false and the sizes after that.
+	 * WordPress applies `wp_generate_attachment_metadata` to the upload without
+	 * sizes and again once all sizes are there. Only the second one is compressed.
+	 *
+	 * @param WP_Post         $attachment The uploaded attachment
+	 * @param WP_REST_Request $request    The upload request
+	 */
+	public function skip_compression_until_browser_uploaded_sizes( $attachment, $request ) {
+		if ( false === $request->get_param( 'generate_sub_sizes' ) ) {
+			remove_filter(
+				'wp_generate_attachment_metadata',
+				$this->get_method( 'process_attachment' ),
+				10
+			);
 		}
 	}
 
