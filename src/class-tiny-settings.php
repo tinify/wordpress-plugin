@@ -33,7 +33,7 @@ class Tiny_Settings extends Tiny_WP_Base {
 		new Tiny_Diagnostics( $this );
 	}
 
-	private function init_compressor() {
+	public function init_compressor() {
 		$this->compressor = Tiny_Compress::create(
 			$this->get_api_key(),
 			$this->get_method( 'after_compress_callback' )

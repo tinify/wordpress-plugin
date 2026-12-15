@@ -45,6 +45,12 @@ add_action( 'admin_init', array( 'Tiny_Migrate', 'run' ) );
 
 $tiny_plugin = new Tiny_Plugin();
 
+if ( function_exists( 'wp_register_ability' ) ) {
+	require_once dirname( __FILE__ ) . '/src/class-tiny-abilities.php';
+	add_action( 'wp_abilities_api_init', array( $tiny_plugin, 'register_abilities' ) );
+	add_filter( 'mcp_adapter_default_server_config', array( 'Tiny_Abilities', 'add_tools' ) );
+}
+
 register_uninstall_hook(
 	__FILE__,
 	array( 'Tiny_Plugin', 'uninstall' )
