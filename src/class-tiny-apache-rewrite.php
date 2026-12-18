@@ -65,17 +65,16 @@ class Tiny_Apache_Rewrite extends Tiny_WP_Base {
 		$new_delivery = isset( $value['delivery_method'] ) ?
 			$value['delivery_method'] : null;
 
-		if ( $old_delivery === $new_delivery ) {
-			return;
-		}
+		$convert_enabled = isset( $value['convert'] ) && 'on' === $value['convert'];
 
-		if ( 'htaccess' === $new_delivery ) {
+		// install rules when conversion is enabled and delivery is htaccess
+		if ( $convert_enabled && 'htaccess' === $new_delivery ) {
 			$installed = self::install_rules();
 			Tiny_Logger::debug( 'htaccess rules installed: ' . $installed );
 			return;
 		}
 
-		// We only uninstall if we were previously using htaccess
+		// uninstall if htaccess was previously enabled
 		if ( 'htaccess' === $old_delivery ) {
 			$uninstalled = self::uninstall_rules();
 			Tiny_Logger::debug( 'htaccess rules uninstaled: ' . $uninstalled );

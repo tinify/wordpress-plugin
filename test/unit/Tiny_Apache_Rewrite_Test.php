@@ -80,6 +80,67 @@ class Tiny_Apache_Rewrite_Test extends Tiny_TestCase
     }
 
     /**
+     * The settings form still submits the delivery method when conversion is
+     * turned off, so only the convert value changes.
+     */
+    function test_toggle_rules_removes_rules_when_conversion_is_turned_off()
+    {
+        $htaccess_file = $this->create_upload_dir() . '/.htaccess';
+        file_put_contents($htaccess_file, "# BEGIN tiny-compress-images\nRewriteEngine On\n# END tiny-compress-images");
+
+        Tiny_Apache_Rewrite::toggle_rules(
+            array('convert' => 'on', 'delivery_method' => 'htaccess'),
+            array('delivery_method' => 'htaccess'),
+            'tinypng_convert_format'
+        );
+
+        $this->assertStringNotContainsString('RewriteEngine', file_get_contents($htaccess_file));
+    }
+
+    function test_toggle_rules_installs_rules_when_conversion_is_turned_back_on()
+    {
+        $htaccess_file = $this->create_upload_dir() . '/.htaccess';
+
+        Tiny_Apache_Rewrite::toggle_rules(
+            array('delivery_method' => 'htaccess'),
+            array('convert' => 'on', 'delivery_method' => 'htaccess'),
+            'tinypng_convert_format'
+        );
+
+        $this->assertFileExists($htaccess_file);
+        $this->assertStringContainsString('RewriteEngine', file_get_contents($htaccess_file));
+    }
+
+    function test_toggle_rules_for_new_option_skips_rules_when_conversion_is_off()
+    {
+        $htaccess_file = $this->create_upload_dir() . '/.htaccess';
+
+        Tiny_Apache_Rewrite::toggle_rules_for_new_option(
+            'tinypng_convert_format',
+            array('delivery_method' => 'htaccess')
+        );
+
+        $this->assertFileDoesNotExist($htaccess_file);
+    }
+
+    /**
+     * Rules can be left behind from before they were removed along with conversion.
+     */
+    function test_toggle_rules_removes_leftover_rules_when_conversion_is_already_off()
+    {
+        $htaccess_file = $this->create_upload_dir() . '/.htaccess';
+        file_put_contents($htaccess_file, "# BEGIN tiny-compress-images\nRewriteEngine On\n# END tiny-compress-images");
+
+        Tiny_Apache_Rewrite::toggle_rules(
+            array('delivery_method' => 'htaccess'),
+            array('delivery_method' => 'picture'),
+            'tinypng_convert_format'
+        );
+
+        $this->assertStringNotContainsString('RewriteEngine', file_get_contents($htaccess_file));
+    }
+
+    /**
      * A JXL request is served its converted AVIF or WebP copy, like JPEG and PNG.
      */
     function test_rules_serve_converted_copies_of_jxl()
@@ -156,5 +217,14 @@ class Tiny_Apache_Rewrite_Test extends Tiny_TestCase
         $result = Tiny_Apache_Rewrite::uninstall_rules();
         
         $this->assertFalse($result, 'uninstall_rules should return false when file does not exist');
+    }
+
+    private function create_upload_dir()
+    {
+        $upload_dir = $this->vfs->url() . '/wp-content/uploads';
+        if (!is_dir($upload_dir)) {
+            mkdir($upload_dir, 0755, true);
+        }
+        return $upload_dir;
     }
 }
