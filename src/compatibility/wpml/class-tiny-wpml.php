@@ -76,8 +76,8 @@ class Tiny_WPML {
 	 * @param array  $tiny_metadata The compression results
 	 */
 	public function copy_tiny_postmeta_to_translations( $post_id, $meta_key, $tiny_metadata ) {
-		$compressed_file = get_post_meta( $post_id, '_wp_attached_file', true );
-		if ( empty( $compressed_file ) ) {
+		$compressed_file_path = get_post_meta( $post_id, '_wp_attached_file', true );
+		if ( empty( $compressed_file_path ) ) {
 			return;
 		}
 
@@ -97,8 +97,8 @@ class Tiny_WPML {
 
 		foreach ( (array) $translations as $translation ) {
 			$translation_id   = $translation->element_id;
-			$translation_file = get_post_meta( $translation_id, '_wp_attached_file', true );
-			if ( $translation_file === $compressed_file ) {
+			$translation_file_path = get_post_meta( $translation_id, '_wp_attached_file', true );
+			if ( $translation_file_path === $compressed_file_path ) {
 				update_post_meta( $translation_id, $meta_key, $tiny_metadata );
 			}
 		}
