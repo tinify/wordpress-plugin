@@ -96,7 +96,7 @@ class Tiny_WPML {
 		);
 
 		foreach ( (array) $translations as $translation ) {
-			$translation_id   = $translation->element_id;
+			$translation_id        = $translation->element_id;
 			$translation_file_path = get_post_meta( $translation_id, '_wp_attached_file', true );
 			if ( $translation_file_path === $compressed_file_path ) {
 				update_post_meta( $translation_id, $meta_key, $tiny_metadata );
