@@ -44,6 +44,13 @@ class Tiny_WPML {
 
 		// When adding an alternative image on the WPML media translation popup.
 		add_action( 'wpml_updated_attached_file', array( $this, 'updated_attached_file' ) );
+
+		add_action(
+			'updated_tiny_postmeta',
+			array( $this, 'copy_tiny_postmeta_to_translations' ),
+			10,
+			3
+		);
 	}
 
 	public function copy_tiny_postmeta( $post_id, $duplicate_post_id ) {
@@ -58,5 +65,42 @@ class Tiny_WPML {
 
 	public function updated_attached_file( $post_id ) {
 		delete_post_meta( $post_id, Tiny_Config::META_KEY );
+	}
+
+	/**
+	 * Copies the compression results to all translations that use the same file.
+	 * A translation with its own image keeps its own results.
+	 *
+	 * @param int    $post_id       The attachment ID
+	 * @param string $meta_key      The key the results are stored under
+	 * @param array  $tiny_metadata The compression results
+	 */
+	public function copy_tiny_postmeta_to_translations( $post_id, $meta_key, $tiny_metadata ) {
+		$compressed_file = get_post_meta( $post_id, '_wp_attached_file', true );
+		if ( empty( $compressed_file ) ) {
+			return;
+		}
+
+		// retrieve translation group for image
+		// https://wpml.org/wpml-hook/wpml_element_trid/
+		$trid = apply_filters( 'wpml_element_trid', null, $post_id, 'post_attachment' );
+		if ( empty( $trid ) ) {
+			return;
+		}
+
+		$translations = apply_filters(
+			'wpml_get_element_translations',
+			null,
+			$trid,
+			'post_attachment'
+		);
+
+		foreach ( (array) $translations as $translation ) {
+			$translation_id   = $translation->element_id;
+			$translation_file = get_post_meta( $translation_id, '_wp_attached_file', true );
+			if ( $translation_file === $compressed_file ) {
+				update_post_meta( $translation_id, $meta_key, $tiny_metadata );
+			}
+		}
 	}
 }
