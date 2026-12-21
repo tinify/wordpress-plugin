@@ -185,7 +185,7 @@ $panda           = $badge_and_panda['panda'];
 				$compression_count
 			);
 			if ( $estimated_cost > 0 ) {
-			    echo '<br>';
+				echo '<br>';
 				printf(
 					/* translators: %s: estimated cost in US dollars, e.g. 6.30 */
 					esc_html__( 'Estimated cost: $%s USD.', 'tiny-compress-images' ),
