@@ -8,6 +8,7 @@
  * @var array  $stats      See Tiny_Bulk_Optimization::get_optimization_statistics().
  * @var array  $items      The images that are waiting.
  * @var bool   $can_manage Whether the user can change settings.
+ * @var int    $compression_count Compressions made this month so far.
  */
 
 $settings_url = admin_url( 'options-general.php?page=tinify' );
@@ -176,6 +177,19 @@ $panda           = $badge_and_panda['panda'];
 					/* translators: %s: estimated number of compressions */
 					esc_html( _n( 'Uses about %s compression.', 'Uses about %s compressions.', $widget['estimated_credit_use'], 'tiny-compress-images' ) ),
 					esc_html( number_format_i18n( $widget['estimated_credit_use'] ) )
+				);
+			}
+
+			$estimated_cost = Tiny_Compress::estimate_cost(
+			    $widget['estimated_credit_use'],
+				$compression_count
+			);
+			if ( $estimated_cost > 0 ) {
+			    echo '<br>';
+				printf(
+					/* translators: %s: estimated cost in US dollars, e.g. 6.30 */
+					esc_html__( 'Estimated cost: $%s USD.', 'tiny-compress-images' ),
+					esc_html( number_format_i18n( $estimated_cost, 2 ) )
 				);
 			}
 			?>
