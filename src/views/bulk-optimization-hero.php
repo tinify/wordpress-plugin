@@ -181,7 +181,7 @@ $panda           = $badge_and_panda['panda'];
 			}
 
 			$estimated_cost = Tiny_Compress::estimate_cost(
-			    $widget['estimated_credit_use'],
+				$widget['estimated_credit_use'],
 				$compression_count
 			);
 			if ( $estimated_cost > 0 ) {
