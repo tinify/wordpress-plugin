@@ -634,7 +634,21 @@ class Tiny_Plugin extends Tiny_WP_Base {
 		);
 
 		$tiny_image = new Tiny_Image( $this->settings, $id, $metadata );
-		$result     = $tiny_image->compress();
+		try {
+			$tiny_image->compress();
+		} catch ( Throwable $e ) {
+			// Never matches before PHP 7, the error is then only in the PHP log.
+			Tiny_Logger::error(
+				'compress from library crashed',
+				array(
+					'image_id' => $id,
+					'error'    => $e->getMessage(),
+					'file'     => $e->getFile(),
+					'line'     => $e->getLine(),
+				)
+			);
+			throw $e;
+		}
 
 		// The wp_update_attachment_metadata call is thrown because the
 		// dimensions of the original image can change. This will then

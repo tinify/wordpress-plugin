@@ -145,7 +145,6 @@ class Tiny_Compress_Fopen extends Tiny_Compress {
 		$meta = array(
 			'input'  => array(
 				'size' => strlen( $input ),
-				'type' => Tiny_Helpers::get_mimetype( $input ),
 			),
 			'output' => array(
 				'size'   => strlen( $output ),
