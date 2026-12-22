@@ -257,6 +257,30 @@ class Tiny_Background_Optimize_Test extends Tiny_TestCase {
 		$this->assertEquals( array( 2, 4, 5 ), $this->sent_to_workers() );
 	}
 
+	public function test_start_follows_a_foreground_queue_without_resetting_it() {
+		$this->statuses[7] = Tiny_Background_Optimize::STATUS_QUEUED;
+		$this->assertSame( 'needs_continue', $this->subject->start_library() );
+		$this->assertEmpty( $this->wp->getCalls( 'delete_post_meta_by_key' ) );
+		$this->assertEmpty( $this->requests );
+	}
+
+	public function test_concurrent_start_returns_starting_before_scanning_the_library() {
+		$this->wp->stub( 'get_results', function () {
+			$this->fail( 'A concurrent start must not rescan the library.' );
+		} );
+		WP_Upgrader::create_lock( 'tinify_bulk_start' );
+		$this->assertSame( 'starting', $this->subject->start_library() );
+		$this->assertSame( 'starting', $this->subject->queue_state() );
+	}
+
+	public function test_foreground_worker_leaves_image_queued_while_a_media_call_owns_it() {
+		$this->statuses[7] = Tiny_Background_Optimize::STATUS_QUEUED;
+		WP_Upgrader::create_lock( 'tinify_optimize_media_7' );
+		$this->settings->expects( $this->never() )->method( 'get_compressor' );
+		$this->subject->optimize_next();
+		$this->assertSame( Tiny_Background_Optimize::STATUS_QUEUED, $this->statuses[7] );
+	}
+
 	public function test_when_no_attachment_available_clears_worker_transient() {
 		$this->activate_workers( array( 2 ) );
 		$_POST['worker'] = '2';
