@@ -637,7 +637,6 @@ class Tiny_Plugin extends Tiny_WP_Base {
 		try {
 			$tiny_image->compress();
 		} catch ( Throwable $e ) {
-			// Never matches before PHP 7, the error is then only in the PHP log.
 			Tiny_Logger::error(
 				'compress from library crashed',
 				array(
