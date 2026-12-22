@@ -167,7 +167,6 @@ class Tiny_Image_Size {
 	public function mimetype() {
 		if ( is_null( $this->mime_type ) ) {
 			$mime = false;
-			// Only available since WordPress 4.7.1.
 			if ( $this->exists() && function_exists( 'wp_get_image_mime' ) ) {
 				$mime = wp_get_image_mime( $this->filename );
 			}
