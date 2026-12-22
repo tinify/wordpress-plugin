@@ -106,6 +106,17 @@ test.describe('bulkoptimization', () => {
     await expect(page.getByRole('button', { name: 'Upgrade' })).toHaveCount(0);
   });
 
+  test('show the estimated cost to paid accounts without free credits left', async () => {
+    await setAPIKey(page, 'PAIDUSED123');
+    await setCompressionTiming(page, 'manual');
+    await enableCompressionSizes(page, ['0']);
+    await uploadImages(page, 'input-example.jpg', 2, { generateSizes: false });
+
+    await page.goto('/wp-admin/upload.php?page=tiny-bulk-optimization');
+
+    await expect(page.getByText('Estimated cost: $0.02 USD.')).toBeVisible();
+  });
+
   test('show the empty library', async () => {
     await enableCompressionSizes(page, ['0', 'thumbnail', 'medium']);
 
