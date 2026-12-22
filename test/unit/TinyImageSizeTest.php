@@ -213,12 +213,21 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 	}
 
 	public function test_will_read_mimetype_from_file() {
-		// vfs files are empty buffers
-		// empty buffers on php < 8 returns 'text/plain', > 8 is 'application/octet-stream'
-		$this->assertContains(
-			$this->original->mimetype(),
-			array( 'text/plain', 'application/octet-stream' )
-		);
+		$this->wp->addMethod( 'wp_get_image_mime' );
+		$this->wp->stub( 'wp_get_image_mime', function ( $file ) {
+			return $file === $this->original->filename ? 'image/png' : false;
+		} );
+
+		$this->assertEquals( 'image/png', $this->original->mimetype() );
+	}
+
+	public function test_mimetype_is_octet_stream_when_not_recognized() {
+		$this->wp->addMethod( 'wp_get_image_mime' );
+		$this->wp->stub( 'wp_get_image_mime', function () {
+			return false;
+		} );
+
+		$this->assertEquals( 'application/octet-stream', $this->original->mimetype() );
 	}
 
 	/**

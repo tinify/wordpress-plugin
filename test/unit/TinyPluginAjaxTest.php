@@ -57,6 +57,42 @@ class Tiny_Plugin_Ajax_Test extends Tiny_TestCase {
 		$this->assertEquals( 42, $response['compression_count'] );
 	}
 
+	public function test_compress_from_library_logs_an_unexpected_error() {
+		$this->wp->addOption( 'tinypng_logging_enabled', 'on' );
+		$this->wp->createImages();
+		$metadata = $this->wp->getTestMetadata();
+		$this->wp->stub( 'check_ajax_referer', function () {
+			return true;
+		} );
+		$this->wp->stub( 'current_user_can', function () {
+			return true;
+		} );
+		$this->wp->stub( 'wp_get_attachment_metadata', function () use ( $metadata ) {
+			return $metadata;
+		} );
+		$this->wp->stub( 'get_post_mime_type', function () {
+			return 'image/png';
+		} );
+		$compressor = $this->createMock( Tiny_Compress::class );
+		$compressor->method( 'compress_file' )->willThrowException( new Exception( 'unexpected' ) );
+		$this->subject->set_compressor( $compressor );
+		Tiny_Logger::reset();
+		$_POST['id'] = 1;
+
+		$message = null;
+		try {
+			$this->subject->compress_image_from_library();
+		} catch ( Exception $e ) {
+			$message = $e->getMessage();
+		}
+		$log = file_get_contents( Tiny_Logger::get_instance()->get_log_file_path() );
+		unset( $_POST['id'] );
+		Tiny_Logger::reset();
+
+		$this->assertEquals( 'unexpected', $message, 'the request should still fail' );
+		$this->assertStringContainsString( '[ERROR] compress from library crashed {"image_id":1,"error":"unexpected"', $log );
+	}
+
 	private function assert_bulk_queue_handlers_refuse_with_a_403() {
 		$this->wp->addMethod( 'status_header' );
 		$this->wp->addMethod( 'wp_die' );

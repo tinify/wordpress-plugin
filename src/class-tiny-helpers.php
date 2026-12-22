@@ -93,25 +93,6 @@ class Tiny_Helpers {
 	}
 
 	/**
-	 * Will return the mimetype of the file
-	 *
-	 * ref: https://www.php.net/manual/en/class.finfo.php
-	 *
-	 * @param string $input The file contents
-	 * @return string The mimetype of the file
-	 */
-	public static function get_mimetype( $input ) {
-		if ( class_exists( 'finfo' ) ) {
-			$finfo = new finfo( FILEINFO_MIME_TYPE );
-			$mime  = $finfo->buffer( $input );
-			return $mime;
-		} else {
-			throw new Exception( 'finfo extension is not available.' );
-		}
-	}
-
-
-	/**
 	 * Gets or initializes the WordPress filesystem instance.
 	 *
 	 * Returns the global WP_Filesystem instance, initializing it if necessary.

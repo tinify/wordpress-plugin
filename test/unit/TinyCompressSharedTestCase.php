@@ -150,7 +150,6 @@ abstract class Tiny_Compress_Shared_TestCase extends Tiny_TestCase
 			array(
 				'input' => array(
 					'size' => 15391,
-					'type' => 'image/png',
 				),
 				'output' => array(
 					'size' => 9,
@@ -211,7 +210,6 @@ abstract class Tiny_Compress_Shared_TestCase extends Tiny_TestCase
 			array(
 				'input' => array(
 					'size' => 15391,
-					'type' => 'image/png',
 				),
 				'output' => array(
 					'size' => 5,
@@ -385,7 +383,6 @@ abstract class Tiny_Compress_Shared_TestCase extends Tiny_TestCase
 		$expected_output = array(
 			'input' => array(
 				'size' => 641206,
-				'type' => 'image/jpeg',
 			),
 			'output' => array(
 				'type' => 'image/jpeg',
