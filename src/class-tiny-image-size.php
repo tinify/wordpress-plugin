@@ -275,27 +275,28 @@ class Tiny_Image_Size {
 			return;
 		}
 
-		$type = $this->meta['convert']['type'];
-		if ( ! in_array( $type, array( 'image/webp', 'image/avif' ), true ) ) {
+		$type              = $this->meta['convert']['type'];
+		$is_converted_type = in_array( $type, array( 'image/webp', 'image/avif' ), true );
+		if ( ! $is_converted_type ) {
 			return;
 		}
 
-		$upload_dir        = wp_upload_dir();
-		$real_basedir      = realpath( $upload_dir['basedir'] );
-		$convert_real_path = realpath( $this->meta['convert']['path'] );
-		$own_real_path     = realpath(
+		$upload_dir              = wp_upload_dir();
+		$upload_base_dir         = realpath( $upload_dir['basedir'] );
+		$converted_path          = realpath( $this->meta['convert']['path'] );
+		$expected_converted_path = realpath(
 			Tiny_Helpers::replace_file_extension( $type, $this->filename )
 		);
 
 		if (
-			$convert_real_path &&
-			$convert_real_path === $own_real_path &&
+			$converted_path &&
+			$converted_path === $expected_converted_path &&
 			Tiny_Helpers::str_starts_with(
-				$convert_real_path,
-				trailingslashit( $real_basedir )
+				$converted_path,
+				trailingslashit( $upload_base_dir )
 			)
 		) {
-			unlink( $convert_real_path );
+			unlink( $converted_path );
 		}
 	}
 
