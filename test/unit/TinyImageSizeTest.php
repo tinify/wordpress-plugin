@@ -359,11 +359,11 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 	}
 
 	/**
-	 * Does not delete a file in the upload directory that belongs to another image.
+	 * Should only delete converted file if it is the converted file
 	 */
 	public function test_delete_converted_image_size_does_not_delete_file_of_another_image() {
 		$upload_dir = sys_get_temp_dir() . '/tiny-test-' . uniqid();
-		$file_path  = $upload_dir . '/victim.webp';
+		$file_path  = $upload_dir . '/different_file.webp';
 		mkdir( $upload_dir, 0755, true );
 		file_put_contents( $file_path, 'webp content' );
 
@@ -371,21 +371,21 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 			return array( 'basedir' => $upload_dir );
 		} );
 
-		$image_size                  = new Tiny_Image_Size( $upload_dir . '/mine.png' );
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/upload.png' );
 		$image_size->meta['convert'] = array(
-			'path' => $file_path,
+			'path' => $file_path, // injecting a different file path to conversion
 			'type' => 'image/webp',
 			'size' => 100,
 		);
 
 		$image_size->delete_converted_image_size();
-		$kept = file_exists( $file_path );
+		$file_exists = file_exists( $file_path );
 
-		if ( $kept ) {
+		if ( $file_exists ) {
 			unlink( $file_path );
 		}
 		rmdir( $upload_dir );
-		$this->assertTrue( $kept, 'file of another image should not be deleted' );
+		$this->assertTrue( $file_exists, 'file should not be deleted' );
 	}
 
 	/**
@@ -457,7 +457,7 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 		$image_size = new Tiny_Image_Size('2015/09/tinypng_gravatar.png');
 		$image_size->mark_as_compressed();
 		$this->assertTrue($image_size->has_been_compressed());
-		
+
 		$this->assertFalse($image_size->has_been_converted());
 
 		$image_size->mark_as_compressed(true);
