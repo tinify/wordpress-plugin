@@ -176,9 +176,6 @@ class Tiny_Image {
 	/**
 	 * Will retrieve compression meta data for the given post_id.
 	 *
-	 * Only the private key is read. Authors can write to the legacy key
-	 * `tiny_compress_images`, because it does not start with an underscore.
-	 *
 	 * @since 3.7.0
 	 *
 	 * @param int $post_id Attachment ID.
