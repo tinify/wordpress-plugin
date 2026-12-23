@@ -265,8 +265,8 @@ class Tiny_Image_Size {
 	/**
 	 * Deletes the converted image file for this image size.
 	 *
-	 * The path in the metadata is only deleted when it is the WebP or AVIF
-	 * copy of this size's own file, not any other file in the uploads.
+	 * The path is based on this size's own file. The path in the metadata is
+	 * not used, because it could point to any other file.
 	 *
 	 * @return void
 	 */
@@ -281,21 +281,8 @@ class Tiny_Image_Size {
 			return;
 		}
 
-		$upload_dir              = wp_upload_dir();
-		$upload_base_dir         = realpath( $upload_dir['basedir'] );
-		$converted_path          = realpath( $this->meta['convert']['path'] );
-		$expected_converted_path = realpath(
-			Tiny_Helpers::replace_file_extension( $type, $this->filename )
-		);
-
-		if (
-			$converted_path &&
-			$converted_path === $expected_converted_path &&
-			Tiny_Helpers::str_starts_with(
-				$converted_path,
-				trailingslashit( $upload_base_dir )
-			)
-		) {
+		$converted_path = Tiny_Helpers::replace_file_extension( $type, $this->filename );
+		if ( file_exists( $converted_path ) ) {
 			unlink( $converted_path );
 		}
 	}
