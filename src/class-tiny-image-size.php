@@ -214,18 +214,6 @@ class Tiny_Image_Size {
 		return ! $this->converted() && $this->exists();
 	}
 
-	/**
-	 * Checks if the converted image size exists
-	 *
-	 * @return boolean true if the image size has a optimized alternative format
-	 */
-	public function converted_image_exists() {
-		if ( ! $this->converted() ) {
-			return false;
-		}
-		return file_exists( $this->meta['convert']['path'] );
-	}
-
 	public function conversion_text() {
 		if ( ! $this->converted() ) {
 			return esc_html__( 'Not converted', 'tiny-compress-images' );
@@ -276,24 +264,25 @@ class Tiny_Image_Size {
 	/**
 	 * Deletes the converted image file for this image size.
 	 *
+	 * The path is based on this size's own file. The path in the metadata is
+	 * not used, because it could point to any other file.
+	 *
 	 * @return void
 	 */
 	public function delete_converted_image_size() {
-		if ( ! $this->converted_image_exists() ) {
+		if ( ! $this->converted() || ! $this->filename ) {
 			return;
 		}
-		$upload_dir        = wp_upload_dir();
-		$convert_real_path = realpath( $this->meta['convert']['path'] );
-		$real_basedir      = realpath( $upload_dir['basedir'] );
 
-		if (
-			$convert_real_path &&
-			Tiny_Helpers::str_starts_with(
-				$convert_real_path,
-				trailingslashit( $real_basedir )
-			)
-		) {
-			unlink( $convert_real_path );
+		$type              = $this->meta['convert']['type'];
+		$is_converted_type = in_array( $type, array( 'image/webp', 'image/avif' ), true );
+		if ( ! $is_converted_type ) {
+			return;
+		}
+
+		$converted_path = Tiny_Helpers::replace_file_extension( $type, $this->filename );
+		if ( file_exists( $converted_path ) ) {
+			unlink( $converted_path );
 		}
 	}
 

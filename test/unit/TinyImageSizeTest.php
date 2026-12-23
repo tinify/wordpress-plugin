@@ -275,7 +275,6 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 
 	/**
 	 * Deletes the converted file when it exists within the upload directory.
-	 * sidenote: we cannot use vfs as realpath prevents virtual file paths.
 	 */
 	public function test_delete_converted_image_size_deletes_file_within_upload_dir() {
 		$tmp_dir    = sys_get_temp_dir() . '/tiny-test-' . uniqid();
@@ -288,7 +287,7 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 			return array( 'basedir' => $upload_dir );
 		} );
 
-		$image_size                  = new Tiny_Image_Size( $file_path );
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/image.png' );
 		$image_size->meta['convert'] = array(
 			'path' => $file_path,
 			'type' => 'image/webp',
@@ -318,7 +317,7 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 			return array( 'basedir' => $upload_dir );
 		} );
 
-		$image_size                  = new Tiny_Image_Size( $file_path );
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/image.png' );
 		$image_size->meta['convert'] = array(
 			'path' => $file_path,
 			'type' => 'image/webp',
@@ -335,23 +334,100 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 	}
 
 	/**
-	 * Does not delete a file in a sibling directory whose name starts with the upload dir name.
-	 * This validates the trailingslashit() protection against sibling-directory bypass.
+	 * Deletes the converted file when the stored path is outdated, for example
+	 * after the site moved to another directory.
 	 */
-	public function test_delete_converted_image_size_does_not_delete_file_in_sibling_directory() {
-		$tmp_dir     = sys_get_temp_dir() . '/tiny-test-' . uniqid();
-		$upload_dir  = $tmp_dir . '/uploads';
-		$sibling_dir = $tmp_dir . '/uploads-evil';
-		$file_path   = $sibling_dir . '/shell.webp';
+	public function test_delete_converted_image_size_deletes_own_file_when_stored_path_is_outdated() {
+		$this->wp->createImage( 100, '2026/04', 'photo.webp' );
+		$upload_dir = $this->vfs->url() . '/wp-content/uploads/2026/04';
+
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/photo.png' );
+		$image_size->meta['convert'] = array(
+			'path' => '/old/location/photo.webp',
+			'type' => 'image/webp',
+			'size' => 100,
+		);
+
+		$this->assertTrue( file_exists( $upload_dir . '/photo.webp' ) );
+		$image_size->delete_converted_image_size();
+		$this->assertFalse( file_exists( $upload_dir . '/photo.webp' ) );
+	}
+
+	/**
+	 * Should only delete converted file if it is the converted file
+	 */
+	public function test_delete_converted_image_size_does_not_delete_file_of_another_image() {
+		$upload_dir = sys_get_temp_dir() . '/tiny-test-' . uniqid();
+		$file_path  = $upload_dir . '/different_file.webp';
 		mkdir( $upload_dir, 0755, true );
-		mkdir( $sibling_dir, 0755, true );
-		file_put_contents( $file_path, 'malicious content' );
+		file_put_contents( $file_path, 'webp content' );
 
 		$this->wp->stub( 'wp_upload_dir', function () use ( $upload_dir ) {
 			return array( 'basedir' => $upload_dir );
 		} );
 
-		$image_size                  = new Tiny_Image_Size( $file_path );
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/upload.png' );
+		$image_size->meta['convert'] = array(
+			'path' => $file_path, // injecting a different file path to conversion
+			'type' => 'image/webp',
+			'size' => 100,
+		);
+
+		$image_size->delete_converted_image_size();
+		$file_exists = file_exists( $file_path );
+
+		if ( $file_exists ) {
+			unlink( $file_path );
+		}
+		rmdir( $upload_dir );
+		$this->assertTrue( $file_exists, 'file should not be deleted' );
+	}
+
+	/**
+	 * Does not delete an original with the same name but another extension.
+	 */
+	public function test_delete_converted_image_size_does_not_delete_original_with_same_name() {
+		$upload_dir = sys_get_temp_dir() . '/tiny-test-' . uniqid();
+		$file_path  = $upload_dir . '/photo.jpg';
+		mkdir( $upload_dir, 0755, true );
+		file_put_contents( $file_path, 'jpg content' );
+
+		$this->wp->stub( 'wp_upload_dir', function () use ( $upload_dir ) {
+			return array( 'basedir' => $upload_dir );
+		} );
+
+		$image_size                  = new Tiny_Image_Size( $upload_dir . '/photo.png' );
+		$image_size->meta['convert'] = array(
+			'path' => $file_path,
+			'type' => 'image/jpeg',
+			'size' => 100,
+		);
+
+		$image_size->delete_converted_image_size();
+		$kept = file_exists( $file_path );
+
+		if ( $kept ) {
+			unlink( $file_path );
+		}
+		rmdir( $upload_dir );
+		$this->assertTrue( $kept, 'original of another image should not be deleted' );
+	}
+
+	/**
+	 * Does not delete a file when the size has no file of its own, for example
+	 * a size that is only present in the Tinify metadata.
+	 */
+	public function test_delete_converted_image_size_does_not_delete_file_for_size_without_file() {
+		$upload_dir = sys_get_temp_dir() . '/tiny-test-' . uniqid();
+		$file_path  = $upload_dir . '/victim.webp';
+		mkdir( $upload_dir, 0755, true );
+		file_put_contents( $file_path, 'webp content' );
+
+		$this->wp->stub( 'wp_upload_dir', function () use ( $upload_dir ) {
+			return array( 'basedir' => $upload_dir );
+		} );
+
+		$image_size                  = new Tiny_Image_Size();
 		$image_size->meta['convert'] = array(
 			'path' => $file_path,
 			'type' => 'image/webp',
@@ -359,12 +435,13 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 		);
 
 		$image_size->delete_converted_image_size();
+		$kept = file_exists( $file_path );
 
-		$this->assertTrue( file_exists( $file_path ) );
-		unlink( $file_path );
-		rmdir( $sibling_dir );
+		if ( $kept ) {
+			unlink( $file_path );
+		}
 		rmdir( $upload_dir );
-		rmdir( $tmp_dir );
+		$this->assertTrue( $kept, 'file should not be deleted for a size without a file' );
 	}
 
 	/**
@@ -375,7 +452,7 @@ class Tiny_Image_Size_Test extends Tiny_TestCase {
 		$image_size = new Tiny_Image_Size('2015/09/tinypng_gravatar.png');
 		$image_size->mark_as_compressed();
 		$this->assertTrue($image_size->has_been_compressed());
-		
+
 		$this->assertFalse($image_size->has_been_converted());
 
 		$image_size->mark_as_compressed(true);
