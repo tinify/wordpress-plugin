@@ -10,7 +10,6 @@ class Tiny_Config {
 	const KEYS_URL                  = 'http://tinify-mock-api/keys';
 	const MONTHLY_FREE_COMPRESSIONS = 500;
 	const META_KEY                  = '_tiny_compress_images';
-	const LEGACY_META_KEY           = 'tiny_compress_images';
 }
 
 // Whether this site can reach itself with a loopback request.

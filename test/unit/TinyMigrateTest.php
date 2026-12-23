@@ -131,21 +131,12 @@ class Tiny_Migrate_Test extends Tiny_TestCase
 		$this->assertEquals(array('size' => 'current'), Tiny_Image::get_tiny_metadata(1));
 	}
 
-	public function test_get_tiny_metadata_falls_back_to_legacy_key_before_migration()
+	public function test_get_tiny_metadata_ignores_the_legacy_key()
 	{
-		// Data still lives under the old public key because the migration has
-		// not run yet (or is still in flight / backed off).
-		$this->wp->updateMetadata(1, Tiny_Config::LEGACY_META_KEY, array('size' => 'legacy'));
+		// The legacy key is not protected, so any author can write to it.
+		$this->wp->updateMetadata(1, 'tiny_compress_images', array('size' => 'legacy'));
 
-		$this->assertEquals(array('size' => 'legacy'), Tiny_Image::get_tiny_metadata(1));
-	}
-
-	public function test_get_tiny_metadata_prefers_current_key_over_legacy()
-	{
-		$this->wp->updateMetadata(1, Tiny_Config::LEGACY_META_KEY, array('size' => 'legacy'));
-		$this->wp->updateMetadata(1, Tiny_Config::META_KEY, array('size' => 'current'));
-
-		$this->assertEquals(array('size' => 'current'), Tiny_Image::get_tiny_metadata(1));
+		$this->assertEmpty(Tiny_Image::get_tiny_metadata(1));
 	}
 
 	public function test_get_tiny_metadata_returns_empty_when_no_metadata_exists()

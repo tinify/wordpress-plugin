@@ -354,6 +354,47 @@ class Tiny_Plugin_Backup_Test extends Tiny_TestCase
 		assertTrue( $kept, 'expected converted file to be kept for the other attachment' );
 	}
 
+	public function test_clean_attachment_keeps_file_named_in_legacy_metadata()
+	{
+		/* realpath() does not work on vfs, so the file is on disk. */
+		$upload_dir  = sys_get_temp_dir() . '/tiny-test-' . uniqid();
+		$victim_path = $upload_dir . '/victim.png';
+		mkdir( $upload_dir, 0755, true );
+		file_put_contents( $victim_path, 'png content' );
+
+		$this->wp->stub( 'wp_upload_dir', function () use ( $upload_dir ) {
+			return array( 'basedir' => $upload_dir );
+		} );
+
+		/* Attachment 1 is a text file, for which an author wrote the legacy key. */
+		$this->wp->stub( 'wp_get_attachment_metadata', function ( $i ) {
+			return false;
+		} );
+		$this->wp->updateMetadata( 1, '_wp_attached_file', 'mine.txt' );
+		$this->wp->updateMetadata( 1, 'tiny_compress_images', array(
+			'x' => array( 'convert' => array( 'path' => $victim_path ) ),
+		) );
+		$this->wp->stub( 'get_posts', function ( $args ) {
+			return array();
+		} );
+
+		$tiny_plugin   = new Tiny_Plugin();
+		$ref           = new \ReflectionClass( $tiny_plugin );
+		$settings_prop = $ref->getProperty( 'settings' );
+		$settings_prop->setAccessible( true );
+		$settings_prop->setValue( $tiny_plugin, $this->createMock( Tiny_Settings::class ) );
+
+		$tiny_plugin->clean_attachment( 1 );
+		$kept = file_exists( $victim_path );
+
+		if ( $kept ) {
+			unlink( $victim_path );
+		}
+		rmdir( $upload_dir );
+
+		assertTrue( $kept, 'expected file of another attachment to be kept' );
+	}
+
 	public function test_clean_attachment_keeps_converted_file_when_image_metadata_has_no_file()
 	{
 		/* realpath() does not work on vfs, so the converted file is on disk. */
